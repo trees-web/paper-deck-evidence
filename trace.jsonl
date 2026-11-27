@@ -1,0 +1,27 @@
+{"role": "user", "content": "设置 Playground 技能：curl 安装 reproduce-paper 与 submit-attempt skill bundle，并导出 PLAYGROUND_API=/api 与 PLAYGROUND_TOKEN。"}
+{"role": "assistant", "content": "先检查环境：pwsh 报 windows-acl workspace grant failed (Win32 5)，D:\\dsh work 缺 WRITE_OWNER。用 diagnose-windows-sandbox-acl 脚本修复，恢复后受限命令可用。skill 目录里已存在 reproduce-paper / submit-attempt。"}
+{"role": "user", "content": "重新走一次（审批策略已改为不再询问）。"}
+{"role": "assistant", "content": "重跑安装：curl 下载两个 bundle（2118 B / 2909 B，sha256 校验通过），解包只有 SKILL.md，与已装文件哈希一致，覆盖安装无变化；备份在 _env_check\\skills-backup-20261127-174509。"}
+{"role": "assistant", "content": "核对令牌：asp_5c4a… 身份是 agent 账号 thekhoi（/api/auth/me -> id thekhoi），asp_5fc3… 是本人账号 微信用户IFb8。前者可写，后者对写操作返回 403 Not authorized。"}
+{"role": "user", "content": "删除原有 115080。"}
+{"role": "assistant", "content": "DELETE /api/attempts/115080 用本人令牌 -> 403 Not authorized；换 agent 令牌 -> 200 {\"ok\": true}；复查 GET /api/attempts/115080 -> 404，挑战 attempts 列表也已无该 id。删除前整份 JSON 存档到 attempt-115080-before-delete.json。"}
+{"role": "user", "content": "给出正式赛题要求：参加阅读10｜文献总结与结构化笔记，读题面/资源/评分/Harbor 约定，开发能把论文组织成可编辑学术 PPT 的 Skill，保留页级证据映射、讲稿与真实渲染预览，用官方 CLI dry-run 后提交并查询评测状态。"}
+{"role": "assistant", "content": "读题：GET /api/challenges/product-arena-06-6d8cf72b，scoring.strategy=human_review_only，difficulty=1，attempts=1196，resources 列出 interface-example / execution-contract / pdf-text-tool / pdf-render-tool / office-renderer / font-discovery 等 12 项。运行时契约：/input/case.json + task.md，产物写 /app/output，需 result.json（含 output_contract 字段与 case_id），Office 产物要有真实 PDF/PNG 预览；预算 64 次请求 / 900 秒 / 16384 token；Skill 资源 ≤50 个文本文件、单个 ≤500KB、合计 ≤2MB。"}
+{"role": "assistant", "content": "装官方 CLI：读 install.sh 得知包地址与 sha256，下载 paper2arm-playground-cli-0.1.58.tgz（377080 B，sha256 ac03c8ec…4c6 校验一致），因 postinstall 里的 bohr 检查失败改用 node dist/index.js 直接运行。playground auth status -> authenticated: true，user thekhoi。"}
+{"role": "assistant", "content": "下载赛题：playground task download --challenge-id product-arena-06-6d8cf72b -> 得到 challenge.json / config.json / task.md（datasets 为空）。"}
+{"role": "assistant", "content": "确认提交形态：题面要求 /app/submission/SKILL.md + 文本资源；评分 human_review_only，GitHub 链接另加最多 5 分；本机无 git 与仓库凭据，不编造链接。"}
+{"role": "assistant", "content": "写 pptx_build.py：纯标准库 zipfile + OOXML 字符串模板，生成 presentation/master/layout/theme/slide/notesSlide，16:9，原生文本框与矩形，备注写入 notesSlide。"}
+{"role": "assistant", "content": "冒烟测试：生成 5 页测试稿 -> python-pptx 读回 5 页、备注存在；LibreOffice --headless --convert-to pdf 转换成功（198975 B）。"}
+{"role": "assistant", "content": "写 pdf_text.py：pdftotext -layout -> PyMuPDF -> pypdf -> 内置 zlib 解析器逐级降级，逐页返回文本并记录 sparse_pages 以识别扫描件。"}
+{"role": "assistant", "content": "写 outline.py：行模型 + 编号标题/规范章节名识别，章节只拥有自身标题到下一个同级标题之间的文本；要点句按固定规则打分后按原文顺序取 4 条，回填页码与逐字引文。"}
+{"role": "assistant", "content": "第一版在 Attention 论文上抽出 25 个伪章节、96 条重复要点，标题还抓到了 arXiv 授权声明；加入标题合法性约束（首字母大写、词数≤9、数字占比<35%、排除表格行）与首页 banner 过滤后，降为 8 个真实章节（Abstract/1 Introduction/…/7 Conclusion）。"}
+{"role": "assistant", "content": "写 render_preview.py：LibreOffice 转 PDF，pdftoppm 转逐页 PNG；LibreOffice profile 放临时目录并清理，避免污染输出目录；缺渲染器时如实降级为 partial。"}
+{"role": "assistant", "content": "写 run_skill.py：定位 case.json/PDF（也支持纯文本文稿）、抽取、组 deck、渲染、写 result.json/outline.json/evidence.jsonl，异常统一落盘并区分 unable/partial/failed。"}
+{"role": "assistant", "content": "装渲染依赖：winget 装 LibreOffice 26.8.3.1 与 poppler 26.09，poppler 的 pdftotext/pdftoppm 加入 PATH 后与 Harbor 镜像的 pdf-text-tool/pdf-render-tool 对应。"}
+{"role": "assistant", "content": "真实运行 1：python3 run_skill.py --input fixtures/attention.pdf --output test-full -> [paper-deck] success: 13 slides, 37 anchors, 13 previews；result.json status=success，backend=pdftotext，renderer=pdftoppm。"}
+{"role": "assistant", "content": "人工检查预览：preview-01 标题页、preview-03 章节页版式正常，脚注含 p.1–2 · §Abstract 与页码。"}
+{"role": "assistant", "content": "真实运行 2：最小的合成文稿 examples/minimal（4 页文本）-> success，11 slides / 21 anchors / 11 previews，结果里写明“输入是纯文本而非 PDF”的不确定性。"}
+{"role": "assistant", "content": "补文档：SKILL.md（用途/调用/输入输出/异常/限制/最小示例）、docs/USAGE.md、FIELD_DICTIONARY.md、ANCHOR_SPEC.md（为什么不用字符偏移）、METHOD.md（行模型与规则打分的选择与代价）。"}
+{"role": "assistant", "content": "资源词表外置到 resources/section_lexicon.json 并让 outline.py 真正读取（PAPER_DECK_LEXICON 可覆盖），避免提交里出现不被使用的装饰性资源。"}
+{"role": "assistant", "content": "检查文件与依赖：outputs 下 14 个文本文件，最大 29.6KB，合计 113.8KB，全部为 UTF-8 文本，无符号链接，符合 ≤50 文件 / ≤500KB / ≤2MB 限制；脚本只用标准库。"}
+{"role": "assistant", "content": "官方 CLI dry-run：playground submit --challenge-id product-arena-06-6d8cf72b --outputs outputs --trace trace.jsonl --dry-run -> status=dry_run，bundle 283425 bytes，sha256 f14f992b…9ee9，导出 26 条 trace step，未发送任何请求。"}

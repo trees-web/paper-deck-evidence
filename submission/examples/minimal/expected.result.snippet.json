@@ -1,0 +1,46 @@
+{
+  "example": true,
+  "note": "示意输出：输入是 examples/minimal 的合成文稿，不是平台正式案例，也不是评分结果。",
+  "case_id": "example-not-a-real-case",
+  "status": "success",
+  "paper": {
+    "title": "Example — synthetic manuscript (NOT a real paper)",
+    "page_count": 4
+  },
+  "coverage": {
+    "sections": 6,
+    "anchored_bullets": 16,
+    "total_bullets": 16,
+    "pages_with_text": 4,
+    "pages_total": 4,
+    "headings_detected": 6
+  },
+  "evidence": {
+    "count": 21,
+    "slide_count": 11,
+    "format": "slide -> page -> section -> verbatim quote",
+    "renderer": "pdftoppm"
+  },
+  "outputs": {
+    "deck_pptx": "deck.pptx",
+    "outline_json": "outline.json",
+    "evidence_jsonl": "evidence.jsonl",
+    "preview_pngs": [
+      "previews/preview-01.png",
+      "previews/preview-02.png",
+      "previews/preview-03.png",
+      "previews/preview-04.png",
+      "previews/preview-05.png",
+      "previews/preview-06.png",
+      "previews/preview-07.png",
+      "previews/preview-08.png",
+      "previews/preview-09.png",
+      "previews/preview-10.png",
+      "previews/preview-11.png"
+    ]
+  },
+  "limits": [],
+  "uncertainty": [
+    "输入是纯文本而非 PDF：页码来自文本里的分页标记；无标记时整篇算第 1 页，锚点仍可定位到该文件段落。"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "paper-deck/section-lexicon/v1",
+  "note": "Heading names are matched exactly when the heading carries no number, and by substring when it is numbered ('3 Model Architecture'). Add discipline-specific names here instead of editing outline.py; a broken file falls back to the built-in table.",
+  "roles": {
+    "abstract": ["abstract", "summary", "摘要"],
+    "introduction": ["introduction", "background", "motivation", "引言", "前言", "研究背景"],
+    "related": ["related work", "related works", "literature review", "previous work", "相关工作", "文献综述"],
+    "method": [
+      "method", "methods", "methodology", "approach", "model", "architecture",
+      "model architecture", "network architecture", "formulation", "framework",
+      "training", "implementation", "experimental setup", "materials and methods",
+      "方法", "模型", "架构", "材料与方法", "实现"
+    ],
+    "experiment": [
+      "experiment", "experiments", "evaluation", "results", "results and discussion",
+      "analysis", "ablation", "benchmark", "实验", "结果", "评估", "分析"
+    ],
+    "discussion": ["discussion", "讨论"],
+    "conclusion": ["conclusion", "conclusions", "concluding remarks", "summary and outlook", "结论", "总结"],
+    "limitation": ["limitation", "limitations", "limitations and future work", "局限", "局限性"],
+    "references": ["references", "bibliography", "参考文献"],
+    "acknowledgement": ["acknowledgement", "acknowledgements", "acknowledgment", "acknowledgments", "致谢"]
+  }
+}
