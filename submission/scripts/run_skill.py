@@ -37,7 +37,7 @@ import pptx_build  # noqa: E402
 import render_preview  # noqa: E402
 
 SKILL_NAME = "paper-deck-evidence"
-SKILL_VERSION = "1.0.0"
+SKILL_VERSION = "1.1.0"
 
 ROLE_LABEL = {
     "abstract": "摘要",
@@ -225,6 +225,15 @@ def _strings(value) -> list[str]:
     return out
 
 
+def clip(text: str, limit: int = 80) -> str:
+    """Cut at a word boundary and mark the cut, so a slide never ends mid-word."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:")
+    return (cut or text[:limit]).rstrip(" ,;:") + "…"
+
+
 def build_deck(outline: dict, case_id: str, ea_font: str, max_sections: int, generated_at: str) -> tuple[pptx_build.Deck, list[dict]]:
     deck = pptx_build.Deck(
         title=outline["title"],
@@ -264,18 +273,18 @@ def build_deck(outline: dict, case_id: str, ea_font: str, max_sections: int, gen
         if not items:
             card_bullets.append(f"{label}：原文未单列，未作推测")
             continue
-        first = items[0]
-        card_bullets.append(f"{label}（p.{first['page']}）：{first['text']}")
-        evidence.append(
-            {
-                "slide": slide_no + 1,
-                "kind": "card",
-                "field": key,
-                "page": first["page"],
-                "section": first.get("section", ""),
-                "quote": first.get("quote", ""),
-            }
-        )
+        for item in items[:2]:
+            card_bullets.append(f"{label}（p.{item['page']}）：{item['text']}")
+            evidence.append(
+                {
+                    "slide": slide_no + 1,
+                    "kind": "card",
+                    "field": key,
+                    "page": item["page"],
+                    "section": item.get("section", ""),
+                    "quote": item.get("quote", ""),
+                }
+            )
     deck.add_bullets_slide(
         "论文卡片",
         card_bullets,
@@ -283,11 +292,42 @@ def build_deck(outline: dict, case_id: str, ea_font: str, max_sections: int, gen
         footer=f"p.1–{outline['page_count']}",
         notes=(
             "讲稿：先用四个固定字段把论文压缩成可比较的卡片：研究问题、数据与方法、主要发现、局限。\n"
-            "每行末尾的 p.n 指向支撑该字段的原文页码。\n"
+            "每个字段最多两条，各自带 p.n 指向支撑它的原文页码。\n"
             "字段缺失时保留空位并注明原因，不用模板话术填充。"
         ),
     )
     slide_no += 1
+
+    facts = outline.get("facts") or []
+    if facts:
+        fact_bullets = [f"{fact['value']}（p.{fact['page']} · {ROLE_LABEL.get(fact['role'], '正文')}）：{clip(fact['text'], 76)}" for fact in facts[:6]]
+        deck.add_bullets_slide(
+            "关键数值与条件",
+            fact_bullets,
+            kicker="Quantitative facts",
+            footer="从正文句子抽取",
+            notes=(
+                "讲稿：这些数值全部来自论文正文中已抽取的句子，没有读图、没有换算。\n"
+                + "".join(
+                    f"{fact['value']} 出自 p.{fact['page']} §{fact['section']}，原文：「{fact['quote'][:150]}」\n"
+                    for fact in facts[:6]
+                )
+                + "引用前请按页码核对数值与单位。"
+            ),
+        )
+        for fact in facts[:6]:
+            evidence.append(
+                {
+                    "slide": slide_no + 1,
+                    "kind": "fact",
+                    "page": fact["page"],
+                    "section": fact["section"],
+                    "role": fact["role"],
+                    "quote": fact["quote"],
+                    "value": fact["value"],
+                }
+            )
+        slide_no += 1
 
     for section in outline["sections"][:max_sections]:
         bullets = [f"{bullet['text']}（p.{bullet['page']}）" for bullet in section["bullets"]]
@@ -424,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", default=None, help="case.json, input directory, or a PDF path")
     parser.add_argument("--output", default="/app/output", help="output directory (default /app/output)")
     parser.add_argument("--work", default="/app/work", help="scratch directory (default /app/work)")
-    parser.add_argument("--max-sections", type=int, default=8, help="maximum section slides")
+    parser.add_argument("--max-sections", type=int, default=12, help="maximum section slides")
     parser.add_argument("--dpi", type=int, default=110, help="preview resolution")
     parser.add_argument("--no-render", action="store_true", help="skip PDF/PNG previews")
     parser.add_argument("--self-check", action="store_true", help="print environment facts and exit")

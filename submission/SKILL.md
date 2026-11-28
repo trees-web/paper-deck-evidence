@@ -34,7 +34,7 @@ python3 /skills/weekly-skill/scripts/run_skill.py \
 | `--input` | `/input` | 目录（内含 `case.json` 与 PDF）、`case.json` 路径，或直接给 PDF |
 | `--output` | `/app/output` | 交付目录；不存在会创建 |
 | `--work` | `/app/work` | 临时目录（渲染中间文件） |
-| `--max-sections` | `8` | 最多生成多少个章节页 |
+| `--max-sections` | `12` | 最多生成多少个章节页（跨 4 页以上的长章节按二级标题拆分） |
 | `--dpi` | `110` | 预览 PNG 分辨率 |
 | `--no-render` | 关 | 跳过渲染（无 LibreOffice 时用，结果会标 partial） |
 | `--self-check` | — | 只打印环境自检，不处理论文 |
@@ -67,7 +67,7 @@ python3 /skills/weekly-skill/scripts/run_skill.py --self-check
 
 | 文件 | 内容 |
 |---|---|
-| `deck.pptx` | 可编辑 PPTX：标题页、论文卡片、逐章节页、逐字证据页、边界页、复用页；每页有演讲者备注 |
+| `deck.pptx` | 可编辑 PPTX：标题页、论文卡片（每字段 2–3 条带页码）、关键数值与条件、逐章节页、逐字证据页、边界页、复用页；每页有演讲者备注 |
 | `outline.json` | 章节、角色、页码范围、每条要点的页码与引文 |
 | `evidence.jsonl` | 每行 `{slide, kind, page, section, quote}`，slide→原文的机器可读映射 |
 | `previews/deck.pdf` | LibreOffice 渲染的 PDF |

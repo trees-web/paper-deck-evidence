@@ -72,10 +72,13 @@ LIMIT_HINT = re.compile(
     r"not (?:yet )?(?:tested|verified|evaluated))\b|(局限|不足|有待|尚不清楚|未来工作|然而)",
     re.I,
 )
+NUMBER = r"(?<![\d.,A-Za-z])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 NUMERIC = re.compile(
-    r"(\d+(?:\.\d+)?\s*%|\b\d+(?:\.\d+)?\s*"
-    r"(?:mm|cm|km|nm|kg|mg|g|s|ms|h|K|°C|Gy|MPa|GPa|kJ|kcal|eV|keV|MeV|mA|V|Hz|kHz|MHz|GHz|"
-    r"M|mM|µM|μm|ml|mL|L|B|M|K|GB|TB|FLOPS|papers|epochs|steps)\b)"
+    NUMBER
+    + r"\s*(?:%|BLEU(?:\s+score)?|GPUs?|TPUs?|days?|hours?|minutes?|seconds?|"
+    r"steps|params|parameters|epochs|layers|heads|sentences|examples|tokens|"
+    r"mm|cm|km|nm|kg|mg|g|ms|h|K|°C|Gy|MPa|GPa|kJ|kcal|eV|keV|MeV|mA|V|Hz|kHz|MHz|GHz|"
+    r"M|mM|µM|μm|ml|mL|L|GB|TB|FLOPS)\b"
 )
 
 
@@ -219,9 +222,12 @@ def _is_heading(line: dict, doc: list[dict]) -> tuple[str, int, str] | None:
     if role in ("references", "acknowledgement"):
         return title, 1, ""
     if role and len(text) <= 45:
-        # a bare canonical name is a heading only when it stands alone
+        # a bare canonical name is a heading only when it stands on its own line,
+        # not when it is a cell in a table or an inline word
         prev_text = doc[line["index"] - 1]["text"] if line["index"] > 0 else ""
         if prev_text.endswith((".", ",", ";", ":")):
+            return None
+        if prev_text and len(prev_text.split()) > 2:
             return None
         return title, 1, ""
     return None
@@ -253,20 +259,57 @@ def find_headings(doc: list[dict]) -> list[dict]:
     return headings
 
 
-def _pick_deck_sections(headings: list[dict]) -> list[dict]:
-    """Keep the level that structures the paper (top level when it exists)."""
+def _section_end(headings: list[dict], position: int, page_count: int) -> int:
+    """Last page owned by the heading at `position` (next same-or-shallower heading)."""
+    depth = headings[position]["depth"]
+    for other in headings[position + 1 :]:
+        if other["depth"] <= depth:
+            return max(headings[position]["page"], other["page"] - 1)
+    return page_count
+
+
+def _pick_deck_sections(headings: list[dict], page_count: int = 0, limit: int = 12) -> list[dict]:
+    """Keep the level that structures the paper; split sections that run long.
+
+    A top-level section that spans four pages or more is replaced by its
+    numbered sub-sections, so a long "Results" chapter becomes several
+    anchored slides instead of one crowded one.
+    """
     useful = [h for h in headings if h["role"] not in ("references", "acknowledgement")]
     if not useful:
         return []
     depths = [h["depth"] for h in useful if h["depth"]]
     if not depths:
-        return useful[:8]
+        return useful[:limit]
     depth = min(depths)
     top = [h for h in useful if h["depth"] == depth]
-    if len(top) >= 3:
-        return top
-    # a paper without usable top-level numbering: fall back to the shallowest set
-    return useful[:8]
+    if len(top) < 3:
+        return useful[:limit]
+
+    picked: list[dict] = []
+    for heading in top:
+        position = headings.index(heading)
+        end = _section_end(headings, position, page_count or heading["page"])
+        children = [
+            other
+            for other in headings[position + 1 :]
+            if other["index"] <= _index_of_page(headings, end)
+            and other["depth"] == depth + 1
+            and other["role"] not in ("references", "acknowledgement")
+        ]
+        if children and (end - heading["page"]) >= 3:
+            picked.extend(children)
+        else:
+            picked.append(heading)
+    return picked[:limit]
+
+
+def _index_of_page(headings: list[dict], page: int) -> int:
+    """Index of the first heading after `page`, or a large sentinel."""
+    for heading in headings:
+        if heading["page"] > page:
+            return heading["index"]
+    return 10**9
 
 
 def _sentence_split(text: str) -> list[str]:
@@ -444,30 +487,78 @@ def _identity(doc: list[dict], pdf_meta: dict | None) -> dict:
     return {"title": title or "Untitled paper", "authors": authors, "venue": venue}
 
 
+LIMIT_STRICT = re.compile(
+    r"(limitation|future work|not (?:yet )?(?:tested|verified|evaluated)|remains? (?:unclear|unknown)|"
+    r"caveat|open question|局限|不足|有待|尚不清楚|未来工作)",
+    re.I,
+)
+
+
 def _card(sections: list[dict], limits: list[str]) -> dict:
     def taking(roles: tuple[str, ...], want: int = 2) -> list[dict]:
         out: list[dict] = []
+        seen: set[str] = set()
         for section in sections:
-            if section["role"] in roles:
-                out.extend(section["bullets"][:want])
-        return out[:want]
+            if section["role"] not in roles:
+                continue
+            for bullet in section["bullets"]:
+                key = re.sub(r"\W+", "", bullet["text"].lower())[:80]
+                if key in seen:
+                    continue
+                seen.add(key)
+                out.append(bullet)
+                if len(out) >= want:
+                    return out
+        return out
 
-    research = taking(("introduction",)) or taking(("other",))
-    method = taking(("method",))
-    findings = taking(("experiment",)) + taking(("conclusion",))
-    limitations = taking(("limitation",))
+    research = taking(("introduction",), 2) or taking(("other",), 2)
+    method = taking(("method",), 2)
+    findings = taking(("experiment", "conclusion"), 3)
+    limitations = taking(("limitation",), 2)
     if not limitations:
+        # a bare "however" is a contrast marker, not a stated limitation; require
+        # an explicit limitation word so the field stays honest
         limitations = [
-            bullet for section in sections for bullet in section["bullets"] if LIMIT_HINT.search(bullet["text"])
+            bullet for section in sections for bullet in section["bullets"] if LIMIT_STRICT.search(bullet["text"])
         ][:2]
     if not limitations:
         limits.append("论文未单列局限章节，局限一栏留空，不用模板话术补造。")
     return {
         "research_question": research,
         "data_and_method": method,
-        "findings": findings[:3],
-        "limitations": limitations[:2],
+        "findings": findings,
+        "limitations": limitations,
     }
+
+
+def collect_facts(sections: list[dict], limit: int = 8) -> list[dict]:
+    """Quantitative statements, each kept with the sentence that states it.
+
+    Only numbers that already appear in an extracted sentence are surfaced; no
+    figure or table is read, and nothing is computed from the numbers.
+    """
+    facts: list[dict] = []
+    seen: set[str] = set()
+    for section in sections:
+        for bullet in section["bullets"]:
+            match = NUMERIC.search(bullet["text"])
+            if not match:
+                continue
+            key = f"{match.group(0).lower()}@{bullet['page']}"
+            if key in seen:
+                continue
+            seen.add(key)
+            facts.append(
+                {
+                    "value": match.group(0).strip(),
+                    "text": bullet["text"][:200],
+                    "page": bullet["page"],
+                    "section": section["heading"],
+                    "role": section["role"],
+                    "quote": bullet["quote"],
+                }
+            )
+    return facts[:limit]
 
 
 def build_outline(pages: list[str], pdf_info: dict, pdf_meta: dict | None = None, lexicon: str | None = None) -> dict:
@@ -478,7 +569,7 @@ def build_outline(pages: list[str], pdf_info: dict, pdf_meta: dict | None = None
     identity = _identity(doc, pdf_meta)
     limits: list[str] = []
 
-    chosen = _pick_deck_sections(headings)
+    chosen = _pick_deck_sections(headings, len(pages))
     if not chosen:
         limits.append("未识别到章节标题，退化为全文单段；页码锚点仍有效，章节归属不可靠。")
         chosen = [
@@ -533,6 +624,7 @@ def build_outline(pages: list[str], pdf_info: dict, pdf_meta: dict | None = None
         "page_count": len(pages),
         "sections": sections,
         "card": _card(sections, limits),
+        "facts": collect_facts(sections),
         "coverage": {
             "sections": len(sections),
             "anchored_bullets": anchored,

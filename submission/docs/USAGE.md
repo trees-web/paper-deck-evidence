@@ -69,7 +69,7 @@ python3 scripts/run_skill.py --input /input --output /app/output --work /app/wor
 
 | 参数 / 环境变量 | 作用 |
 |---|---|
-| `--max-sections N` | 最多几页章节页（默认 8） |
+| `--max-sections N` | 最多几页章节页（默认 12；跨 4 页以上的长章节会按二级标题拆分） |
 | `--dpi N` | 预览 PNG 分辨率（默认 110） |
 | `--no-render` | 只出 PPTX 与 JSON，不渲染（快，但 `status` 会是 partial） |
 | `PAPER_DECK_LEXICON=<path>` | 换一份章节词表（默认 `resources/section_lexicon.json`） |

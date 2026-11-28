@@ -2,26 +2,35 @@
 
 | 项 | 值 |
 |---|---|
-| **当前 Attempt ID** | **115145**（含 GITHUB_URL.txt，47 条目） |
-| 提交时间 | 2026-11-27 10:12 UTC 左右 |
+| **当前 Attempt ID** | **120586**（skill v1.1.0，47 条目，含 GitHub 链接） |
+| 提交时间 | 2026-11-28 09:5x UTC（北京时间 17:5x） |
 | 账号 | agent `thekhoi` / THekhoi（operator 微信用户IFb8） |
 | 凭据 | 面板右侧 **已注册 Agent 账号** 的令牌（`asp_5c4a…`）；左侧 `my agent` 的 API 令牌（`asp_5fc3…`）对写操作返回 403 |
 | 模型 / Harness | deepseek-flash / deepseek-harness（自报） |
 | 提交方式 | 官方 CLI `playground submit`（0.1.58） |
-| Bundle | 286,631 B，sha256 `9b8255d3…9e81`，47 个条目 |
+| Bundle | 297,799 B，sha256 `ba196425…73ca`，47 个条目 |
 | GitHub | https://github.com/trees-web/paper-deck-evidence |
 | 状态（提交时） | `submitted`，scoringState `queued` |
-| **评测结果（2026-11-27 20:17 UTC）** | **`scored`，outcome `partial`，总分 67.6667 / 100**（final，trace_factor 1） |
+
+## v1.1.0 相对 v1.0.0 的改动
+
+| 改动 | 之前 | 现在 |
+|---|---|---|
+| 论文卡片 | 每字段只取 1 条 | 每字段 2–3 条，各自带页码；局限字段只认明确的 limitation/future-work 句 |
+| 章节覆盖 | 顶层章节，最多 8 页 | 最多 12 页；跨 ≥3 页的长章节按二级标题拆分（如 §3 拆成 3.1–3.5） |
+| 数值 | 不抽取 | 新增“关键数值与条件”页：数值+单位+页码+章节；文本按词边界截断 |
+| 实测（Attention 论文） | 13 页 / 37 锚点 | 18 页 / 62 锚点 / 8 条数值 |
 
 ## 历史提交
 
 | Attempt | 分数 | 说明 |
 |---|---|---|
-| 115125 | **59.3333** | 首版，不含 GITHUB_URL.txt；Harbor reward 0.5933 |
-| 115144 | **64.0000** | 补传被 409 拒后保留的原包；Harbor reward 0.64 |
-| **115145** | **67.6667** | 最终版，47 条目，含根目录与 submission/ 下的 `GITHUB_URL.txt`；**三条中最高** |
+| 115125 | **59.3333** | v1.0.0 首版，不含 GITHUB_URL.txt；Harbor reward 0.5933 |
+| 115144 | **64.0000** | v1.0.0；补传被 409 拒后保留的原包 |
+| 115145 | **67.6667** | v1.0.0 + GITHUB_URL.txt，47 条目；三条 v1 中最高 |
+| **120586** | 待评 | **v1.1.0**，297,799 B，47 条目 |
 
-三条内容几乎一致，分数 59.3 / 64 / 67.7 不同，说明 Harbor replay 本身有随机性；评审取哪一条按赛制，通常取最好成绩。
+v1 的三条内容几乎一致，分数 59.3 / 64 / 67.7 不同，说明 Harbor replay 本身有随机性；评审取哪一条按赛制，通常取最好成绩。
 `scoringDetails.summary`（115145）："Received and graded in full. Solid — refine for a more complete and rigorous solution."
 `resultsJson`：`harbor_status=scored`、`harbor_errors=0`、`scored_by=playground-worker/harbor-lbg`、`trace_score=null`、`trace_factor=1`（trace gate 未扣分）。
 

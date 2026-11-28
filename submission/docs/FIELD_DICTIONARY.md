@@ -34,7 +34,8 @@
 | `bullets[].text` | 幻灯片上显示的句子（≤260 字符） |
 | `bullets[].quote` | 逐字引文（≤400 字符），用于核对 |
 | `bullets[].page` | 该句所在页码 |
-| `card` | 论文卡片四字段：`research_question`、`data_and_method`、`findings`、`limitations` |
+| `card` | 论文卡片四字段：`research_question`、`data_and_method`、`findings`、`limitations`，每字段最多 2–3 条 |
+| `facts[]` | 量化事实：`value`（原文中的数值+单位）、`text`、`page`、`section`、`role`、`quote`；最多 8 条 |
 | `coverage` | 与 `result.json.coverage` 相同，另含 `headings_detected` |
 | `lexicon` | 这次用的章节词表来源 |
 | `limits` | 与 `result.json.limits` 相同 |
@@ -46,7 +47,8 @@
 | 字段 | 含义 |
 |---|---|
 | `slide` | 幻灯片序号（1 起始，与 `preview-NN.png` 一致） |
-| `kind` | `card`（论文卡片字段）/ `bullet`（章节要点）/ `verbatim-quote`（整页引文） |
+| `kind` | `card`（论文卡片字段）/ `bullet`（章节要点）/ `fact`（量化事实）/ `verbatim-quote`（整页引文） |
+| `value` | 仅 `kind=fact`：原文中的数值与单位（如 `28.4 BLEU`） |
 | `field` | 仅 `kind=card`：`research_question` 等 |
 | `page` | 原文页码 |
 | `section` | 所属章节标题（可能为空） |
