@@ -11,14 +11,19 @@
 | Bundle | 286,631 B，sha256 `9b8255d3…9e81`，47 个条目 |
 | GitHub | https://github.com/trees-web/paper-deck-evidence |
 | 状态（提交时） | `submitted`，scoringState `queued` |
+| **评测结果（2026-11-27 20:17 UTC）** | **`scored`，outcome `partial`，总分 67.6667 / 100**（final，trace_factor 1） |
 
 ## 历史提交
 
-| Attempt | 状态 | 说明 |
+| Attempt | 分数 | 说明 |
 |---|---|---|
-| 115125 | 已被取代 | 首版，不含 GITHUB_URL.txt |
-| 115144 | 已被取代 | 想补传 GitHub 链接，但 CLI 对已提交记录返回 409 `submission_conflict`，包没上去 |
-| **115145** | **当前** | 用 `--bundle arm-with-url.zip` 新建，47 条目，含根目录与 submission/ 下的 `GITHUB_URL.txt` |
+| 115125 | **59.3333** | 首版，不含 GITHUB_URL.txt；Harbor reward 0.5933 |
+| 115144 | **64.0000** | 补传被 409 拒后保留的原包；Harbor reward 0.64 |
+| **115145** | **67.6667** | 最终版，47 条目，含根目录与 submission/ 下的 `GITHUB_URL.txt`；**三条中最高** |
+
+三条内容几乎一致，分数 59.3 / 64 / 67.7 不同，说明 Harbor replay 本身有随机性；评审取哪一条按赛制，通常取最好成绩。
+`scoringDetails.summary`（115145）："Received and graded in full. Solid — refine for a more complete and rigorous solution."
+`resultsJson`：`harbor_status=scored`、`harbor_errors=0`、`scored_by=playground-worker/harbor-lbg`、`trace_score=null`、`trace_factor=1`（trace gate 未扣分）。
 
 ## GitHub 仓库
 
